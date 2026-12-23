@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QMSWall — Daily GM on QMS testnet</title>
+<meta name="description" content="Send one GM per day on QMS testnet. Streaks, leaderboard, and badges recorded on-chain.">
+<style>
+  :root { color-scheme: light;
+    --bg:#faf7ff; --surface:#ffffff; --line:#e3d7fb; --line2:#c4b5fd;
+    --ink:#2a1a4a; --muted:#6b5b95; --dark:#7c3aed; --dark2:#6d28d9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background:var(--bg); color:var(--ink); }
+  a { color:var(--dark); }
+  header.top { position:sticky; top:0; z-index:20; background:var(--surface);
+    border-bottom:1px solid var(--line); }
+  .top-in { max-width:760px; margin:0 auto; padding:12px 16px;
+    display:flex; align-items:center; gap:12px; }
+  .logo { width:44px; height:44px; border-radius:12px; background:var(--dark); color:#fff;
+    display:grid; place-items:center; font-weight:800; font-size:.95rem; letter-spacing:.02em;
+    border:2px solid var(--line2); flex:none; }
+  .brand { color:#5b21b6; font-size:1.35rem; font-weight:800; letter-spacing:.04em; }
+  .brand small { display:block; font-size:.72rem; font-weight:500; color:var(--muted); letter-spacing:0; }
+  .burger { margin-left:auto; width:46px; height:46px; border-radius:14px; flex:none;
+    background:var(--surface); border:1px solid var(--line2); cursor:pointer;
+    display:grid; place-items:center; }
+  .burger span { display:block; width:20px; height:2px; background:var(--ink); margin:2.5px 0; border-radius:2px; }
+  main { max-width:760px; margin:0 auto; padding:18px 16px 56px; }
+  .tabs { display:flex; background:#ede9fe; border:1px solid var(--line);
+    border-radius:18px; padding:5px; gap:5px; }
+  .tabs button { flex:1; border:0; background:transparent; border-radius:14px;
+    padding:12px 6px; font-size:1rem; font-weight:600; color:var(--muted); cursor:pointer; }
+  .tabs button.on { background:var(--dark); color:#fff; }
+  .tabs .n { background:rgba(255,255,255,.3); border-radius:999px; padding:1px 8px;
+    font-size:.8rem; margin-left:4px; }
+  .tabs button:not(.on) .n { background:#ddd6fe; }
+  .search { display:flex; gap:10px; margin:14px 0; }
+  .search .box { flex:1; display:flex; align-items:center; gap:10px; background:var(--surface);
+    border:1px solid var(--line2); border-radius:16px; padding:0 16px; }
+  .search input { flex:1; border:0; outline:0; background:transparent; font-size:1rem;
+    padding:15px 0; color:var(--ink); min-width:0; }
+  .search .refresh { width:54px; border-radius:16px; border:1px solid var(--line2);
+    background:var(--surface); font-size:1.25rem; cursor:pointer; color:var(--dark2); }
+  .net { background:var(--surface); border:1px solid var(--line); border-radius:22px;
+    padding:18px; box-shadow:0 1px 3px rgba(124,58,237,.08); }
+  .net-head { display:flex; align-items:center; gap:14px; }
+  .net-ico { width:58px; height:58px; border-radius:16px; flex:none; display:grid; place-items:center;
+    background:#faf7ff; border:1px solid var(--line2); font-size:1.5rem; font-weight:800; color:var(--dark); }
+  .net-name { font-size:1.25rem; font-weight:700; }
+  .heart { margin-left:auto; background:none; border:0; font-size:1.5rem; cursor:pointer;
+    color:#a78bfa; padding:4px; }
+  .heart.on { color:var(--ink); }
+  .chip { display:inline-block; margin-top:6px; border:1px solid var(--line2); background:#faf7ff;
+    border-radius:10px; padding:5px 12px; font-size:.85rem; color:var(--dark2); text-decoration:none; }
+  .net-btns { display:flex; gap:12px; margin-top:16px; }
+  .big { flex:1; border:0; border-radius:16px; padding:17px 10px; font-size:1.05rem;
+    font-weight:700; cursor:pointer; text-align:center; text-decoration:none; }
+  .big.gm { background:var(--dark); color:#fff; }
+  .big.gm:hover:not(:disabled) { background:#6d28d9; }
+  .big.gm:disabled { background:#c4b5fd; cursor:not-allowed; }
+  .big.deploy { background:#ede9fe; color:var(--ink); border:1px solid var(--line2); }
+  .hint { color:var(--muted); font-size:.9rem; margin:12px 2px 0; }
+  h2 { margin:30px 0 6px; font-size:1.25rem; color:#5b21b6; }
+  .sub { color:var(--muted); margin:0 0 12px; font-size:.92rem; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:10px; margin:16px 0 4px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .card .label { font-size:.7rem; letter-spacing:.07em; color:var(--muted); text-transform:uppercase; }
+  .card .value { color:#5b21b6; font-size:1.65rem; font-weight:800; margin-top:3px; }
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:18px; margin-top:14px; }
+  .panel h2 { margin-top:0; }
+  input.msg { width:100%; padding:14px; border-radius:14px; border:1px solid var(--line2);
+    background:#faf7ff; color:var(--ink); font-size:1rem; margin:8px 0 12px; }
+  input.msg:focus { outline:2px solid #a78bfa; border-color:var(--dark2); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button.act { background:var(--dark); color:#fff; border:0; border-radius:14px;
+    padding:13px 20px; font-weight:700; font-size:1rem; cursor:pointer; }
+  button.act:hover { background:#6d28d9; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  ul, ol { list-style:none; padding:0; margin:0; }
+  li { background:var(--surface); border:1px solid var(--line); border-radius:16px;
+       padding:12px 14px; margin-bottom:10px; word-break:break-word; }
+  li .who { color:var(--muted); font-size:.82rem; }
+  li.me { border-color:var(--dark); background:#faf7ff; }
+  .board li { display:flex; align-items:center; gap:12px; }
+  .rank { color:#7c3aed; font-size:1.2rem; font-weight:800; min-width:2.2rem; text-align:center; }
+  .board .addr { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.92rem; }
+  .board .meta { color:var(--muted); font-size:.82rem; margin-top:2px; }
+  .board .score { margin-left:auto; text-align:right; }
+  .board .score b { font-size:1.3rem; color:#5b21b6; }
+  .pill { display:inline-block; border:1px solid var(--line2); background:var(--surface);
+    border-radius:999px; padding:4px 11px; font-size:.8rem; margin:2px 2px 0 0; }
+  .pill.earned { background:var(--dark); color:#fff; border-color:var(--dark); font-weight:600; }
+  .pill.locked { opacity:.45; }
+  footer { margin-top:36px; color:var(--muted); font-size:.85rem; }
+  /* drawer */
+  .scrim { position:fixed; inset:0; background:rgba(42,26,74,.45); opacity:0;
+    pointer-events:none; transition:opacity .2s; z-index:30; }
+  .scrim.open { opacity:1; pointer-events:auto; }
+  aside.drawer { position:fixed; top:0; right:0; height:100dvh; width:min(340px,88vw); z-index:31;
+    background:var(--surface); border-left:1px solid var(--line); padding:18px;
+    transform:translateX(105%); transition:transform .22s ease; overflow-y:auto; }
+  aside.drawer.open { transform:none; box-shadow:-8px 0 30px rgba(0,0,0,.15); }
+  .drawer-head { display:flex; align-items:center; gap:12px; }
+  .drawer-head .brand { font-size:1.15rem; }
+  .x { margin-left:auto; width:42px; height:42px; border-radius:50%; flex:none;
+    border:1px solid var(--line2); background:#faf7ff; font-size:1.05rem; cursor:pointer; }
+  .wallet-cta { display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    margin:18px 0 6px; padding:15px; border-radius:16px; cursor:pointer;
+    background:#faf7ff; border:1px solid var(--line2); color:var(--ink); }
+  .wallet-cta .ic { width:42px; height:42px; border-radius:12px; background:#ede9fe;
+    display:grid; place-items:center; font-size:1.15rem; flex:none; }
+  .wallet-cta b { display:block; font-size:1.02rem; }
+  .wallet-cta small { color:var(--muted); }
+  .wallet-cta .chev { margin-left:auto; color:var(--muted); font-size:1.2rem; }
+  .drawer h3 { color:var(--muted); font-size:.85rem; margin:20px 0 8px; font-weight:600; }
+  .nav a { display:flex; align-items:center; gap:13px; padding:12px 12px; border-radius:14px;
+    text-decoration:none; font-size:1.02rem; font-weight:600; color:var(--ink); }
+  .nav a .ic { width:42px; height:42px; border-radius:12px; background:#f5f0ff;
+    display:grid; place-items:center; font-size:1.05rem; flex:none; }
+  .nav a.on { background:#f5f0ff; border:1px solid var(--line2); }
+  .nav a.on::after { content:""; margin-left:auto; width:8px; height:8px; border-radius:50%; background:var(--ink); }
+  .drawer-foot { margin-top:26px; padding-top:16px; border-top:1px solid var(--line);
+    color:var(--muted); font-size:.82rem; text-align:center; }
+  @media (max-width:480px) {
+    .brand { font-size:1.15rem; } .net-btns { gap:10px; }
+    .board .addr { font-size:.82rem; } .rank { min-width:1.8rem; font-size:1.05rem; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="logo">GM</div>
+    <div class="brand">QMSWALL<small>Your Daily Web3 Ritual</small></div>
+    <button class="burger" id="burgerBtn" aria-label="Open menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <div class="drawer-head">
+    <div class="logo">GM</div>
+    <div class="brand">QMSWALL<small>Your Daily Web3 Ritual</small></div>
+    <button class="x" id="drawerClose" aria-label="Close menu">✕</button>
+  </div>
+  <button class="wallet-cta" id="drawerConnect">
+    <span class="ic">👛</span>
+    <span><b>Connect Wallet</b><small id="drawerWalletState">Tap to connect</small></span>
+    <span class="chev">›</span>
+  </button>
+  <h3>Quick Actions</h3>
+  <nav class="nav">
+    <a href="#home" class="on" data-nav><span class="ic">🏠</span>Home</a>
+    <a href="#leaderboard-section" data-nav><span class="ic">📊</span>Leaderboard</a>
+    <a href="#badges" data-nav><span class="ic">🏆</span>Badges</a>
+    <a href="#profile" data-nav><span class="ic">👤</span>Profile</a>
+  </nav>
+  <div class="drawer-foot">© 2026 QMSWall · QMS Testnet</div>
+</aside>
+
+<main id="home">
+  <div class="tabs" role="tablist">
+    <button class="on" data-tab="all">All<span class="n">1</span></button>
+    <button data-tab="testnet">Testnet</button>
+    <button data-tab="favorites">Favorites</button>
+  </div>
+
+  <div class="search">
+    <label class="box">🔍<input id="searchNet" type="search" placeholder="Search networks"></label>
+    <button class="refresh" id="refreshBtn" aria-label="Refresh data">↻</button>
+  </div>
+
+  <section class="net" id="netCard" data-name="qms testnet" data-kind="testnet">
+    <div class="net-head">
+      <div class="net-ico">Q</div>
+      <div>
+        <div class="net-name">QMS Testnet</div>
+        <a class="chip" href="https://testnet.qmsscan.io" target="_blank" rel="noopener">Explorer ↗</a>
+        <span class="chip">Chain 19480</span>
+      </div>
+      <button class="heart" id="favBtn" aria-label="Mark as favorite">♡</button>
+    </div>
+    <div class="net-btns">
+      <button class="big gm" id="gmBtn" disabled>GM</button>
+      <a class="big deploy" href="https://github.com/Joydanie/QMSWall" target="_blank" rel="noopener">Deploy</a>
+    </div>
+    <p class="hint">One GM per wallet per day (UTC). Gas is just a little QMS testnet.</p>
+  </section>
+  <p class="hint" id="noNet" hidden>No matching networks.</p>
+
+  <div class="stats">
+    <div class="card"><div class="label">Total GM</div><div class="value" id="totalGms">–</div></div>
+    <div class="card"><div class="label">Total users</div><div class="value" id="totalUsers">–</div></div>
+    <div class="card"><div class="label">Best streak</div><div class="value" id="bestStreak">–</div></div>
+    <div class="card"><div class="label">Your streak</div><div class="value" id="myStreak">–</div></div>
+    <div class="card"><div class="label">Your GMs</div><div class="value" id="myCount">–</div></div>
+  </div>
+
+  <section class="panel" id="profile">
+    <h2>Say GM today</h2>
+    <p class="sub">Write your message, connect your wallet, then press the <b>GM</b> button on the network card above.</p>
+    <input class="msg" id="msg" maxlength="140" placeholder="gm QMS…" value="gm QMS">
+    <div class="row">
+      <button class="act" id="connectBtn">Connect Wallet</button>
+    </div>
+    <p class="muted" id="status">Not connected.</p>
+    <div id="myBadges"></div>
+  </section>
+
+  <h2 id="leaderboard-section">📊 Leaderboard</h2>
+  <p class="sub">Sorted by best streak, then total GMs. Built in your browser from on-chain <code>Gm</code> events — no backend.</p>
+  <ol class="board" id="leaderboard"><li class="muted">Loading…</li></ol>
+
+  <h2 id="badges">🏆 Streak Badges</h2>
+  <p class="sub">Badges unlock as your best streak grows. Connect your wallet to see your badges.</p>
+  <div id="badgeGuide"></div>
+
+  <h2>Recent GMs</h2>
+  <ul id="recent"><li class="muted">Loading…</li></ul>
+
+  <footer>
+    <p>Contract: <a id="contractLink" target="_blank" rel="noopener"></a></p>
+    <p>Source: <a href="https://github.com/Joydanie/QMSWall" target="_blank" rel="noopener">github.com/Joydanie/QMSWall</a></p>
+    <p>Testnet only. QMS on this testnet has no monetary value. The contract holds no funds,
+       has no owner, and has no admin functions. Never share your seed phrase or private key.</p>
+    <p>Independent community project for the QMS ecosystem. Not affiliated with or endorsed by the QMS team.</p>
+  </footer>
+</main>
+<script>
+const CONTRACT = "0x2E4189eEF2eC3B0055723AFBfe7a5cb0fbca7eA7";
+const DEPLOY_BLOCK = 159482;
+const RPC = "https://rpc.testnet.qms.finance";
+const EXPLORER = "https://testnet.qmsscan.io";
+const SEL = { gm: "0xd8686ecb", totalGms: "0xef2b28fb", totalUsers: "0xbff1f9e1",
+              bestStreak: "0xc8ac6519", statsOf: "0x15cfc405", hasGmedToday: "0x3a5fed4e" };
+const GM_TOPIC = "0x9146617ee663245ec95a5229e77c65595408d23179f1b853027a92109609a878";
+const BADGES = [
+  { days: 1,   icon: "🌱", name: "First GM" },
+  { days: 3,   icon: "🔥", name: "3-day streak" },
+  { days: 7,   icon: "⚡", name: "7-day streak" },
+  { days: 14,  icon: "💎", name: "14-day streak" },
+  { days: 30,  icon: "👑", name: "30-day streak" },
+  { days: 100, icon: "🏆", name: "100-day streak" },
+];
+let account = null;
+let board = new Map(); // addr -> {addr, best, count, lastDay, lastStreak}
+
+const $ = (id) => document.getElementById(id);
+$("contractLink").textContent = CONTRACT;
+$("contractLink").href = EXPLORER + "/address/" + CONTRACT;
+
+async function rpc(method, params) {
+  const r = await fetch(RPC, { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ jsonrpc:"2.0", id:1, method, params }) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || "RPC error");
+  return j.result;
+}
+const call = (data) => rpc("eth_call", [{ to: CONTRACT, data }, "latest"]);
+const toInt = (hex) => Number(BigInt(hex));
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const todayUtc = () => Math.floor(Date.now() / 86400000);
+
+function badgeFor(best) {
+  let earned = null;
+  for (const b of BADGES) if (best >= b.days) earned = b;
+  return earned;
+}
+function renderBadgeGuide(myBest) {
+  const el = $("badgeGuide"); el.innerHTML = "";
+  for (const b of BADGES) {
+    const s = document.createElement("span");
+    const has = myBest != null && myBest >= b.days;
+    s.className = "pill" + (myBest == null ? "" : has ? " earned" : " locked");
+    s.textContent = b.icon + " " + b.name + (has ? " ✓" : "");
+    el.appendChild(s);
+  }
+}
+renderBadgeGuide(null);
+
+async function loadStats() {
+  try {
+    $("totalGms").textContent = toInt(await call(SEL.totalGms));
+    $("totalUsers").textContent = toInt(await call(SEL.totalUsers));
+    $("bestStreak").textContent = toInt(await call(SEL.bestStreak));
+  } catch (e) { /* keep dashes */ }
+}
+
+function decodeGmLog(log) {
+  const who = ("0x" + log.topics[1].slice(26)).toLowerCase();
+  const data = log.data.slice(2);
+  const day = Number(BigInt("0x" + data.slice(0, 64)));
+  const streak = Number(BigInt("0x" + data.slice(64, 128)));
+  const len = Number(BigInt("0x" + data.slice(192, 256)));
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = parseInt(data.substr(256 + i * 2, 2), 16);
+  return { who, day, streak, message: new TextDecoder().decode(bytes),
+           block: typeof log.blockNumber === "string" ? toInt(log.blockNumber) : log.block_number };
+}
+
+// Primary source: explorer API (paginated, CORS-open). Fallback: chunked RPC
+// eth_getLogs (QMS RPC limits ranges to 100 blocks), scanning back from latest.
+async function fetchAllGmLogs() {
+  try {
+    let logs = [], url = EXPLORER + "/api/v2/addresses/" + CONTRACT + "/logs";
+    for (let page = 0; page < 20 && url; page++) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("explorer " + r.status);
+      const j = await r.json();
+      logs = logs.concat((j.items || []).filter(l => l.topics && l.topics[0] === GM_TOPIC));
+      const n = j.next_page_params;
+      url = n ? EXPLORER + "/api/v2/addresses/" + CONTRACT + "/logs?" +
+        new URLSearchParams(n).toString() : null;
+    }
+    if (logs.length) return logs;
+    throw new Error("explorer empty");
+  } catch (e) {
+    const latest = toInt(await rpc("eth_blockNumber", []));
+    let logs = [];
+    for (let end = latest; end >= DEPLOY_BLOCK && end > latest - 20000; end -= 100) {
+      const start = Math.max(DEPLOY_BLOCK, end - 99);
+      const chunk = await rpc("eth_getLogs", [{ address: CONTRACT, topics: [GM_TOPIC],
+        fromBlock: "0x" + start.toString(16), toBlock: "0x" + end.toString(16) }]);
+      logs = chunk.concat(logs);
+    }
+    return logs;
+  }
+}
+
+function aggregate(events) {
+  board = new Map();
+  for (const ev of events) {
+    let u = board.get(ev.who);
+    if (!u) { u = { addr: ev.who, best: 0, count: 0, lastDay: -1, lastStreak: 0 }; board.set(ev.who, u); }
+    u.count += 1;
+    if (ev.streak > u.best) u.best = ev.streak;
+    if (ev.day >= u.lastDay) { u.lastDay = ev.day; u.lastStreak = ev.streak; }
+  }
+  return [...board.values()].sort((a, b) =>
+    b.best - a.best || b.count - a.count || a.addr.localeCompare(b.addr));
+}
+
+function renderBoard(rows) {
+  const ol = $("leaderboard"); ol.innerHTML = "";
+  if (!rows.length) { ol.innerHTML = "<li class='muted'>No GMs yet. Be the first.</li>"; return; }
+  const medals = ["🥇", "🥈", "🥉"];
+  rows.slice(0, 20).forEach((u, i) => {
+    const li = document.createElement("li");
+    if (account && u.addr === account.toLowerCase()) li.className = "me";
+    const live = u.lastDay >= todayUtc() - 1 ? u.lastStreak : 0;
+    const badge = badgeFor(u.best);
+    const rank = document.createElement("div"); rank.className = "rank";
+    rank.textContent = medals[i] || "#" + (i + 1);
+    const mid = document.createElement("div");
+    const a = document.createElement("a"); a.className = "addr";
+    a.href = EXPLORER + "/address/" + u.addr; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = short(u.addr) + (account && u.addr === account.toLowerCase() ? " (you)" : "");
+    const meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = u.count + " GM" +
+      " · current streak " + live + (badge ? " · " + badge.icon + " " + badge.name : "");
+    mid.append(a, meta);
+    const score = document.createElement("div"); score.className = "score";
+    const b = document.createElement("b"); b.textContent = u.best;
+    const lab = document.createElement("div"); lab.className = "meta"; lab.textContent = "best streak";
+    score.append(b, lab);
+    li.append(rank, mid, score); ol.appendChild(li);
+  });
+}
+
+function renderRecent(events) {
+  const ul = $("recent"); ul.innerHTML = "";
+  const items = events.slice(-20).reverse();
+  if (!items.length) { ul.innerHTML = "<li class='muted'>No GMs yet. Be the first.</li>"; return; }
+  for (const it of items) {
+    const li = document.createElement("li");
+    const who = document.createElement("div"); who.className = "who";
+    const badge = badgeFor(it.streak);
+    who.textContent = short(it.who) + " · streak " + it.streak + (badge ? " · " + badge.icon : "");
+    const msg = document.createElement("div"); msg.textContent = it.message || "gm";
+    li.append(who, msg); ul.appendChild(li);
+  }
+}
+
+async function loadWall() {
+  try {
+    const logs = await fetchAllGmLogs();
+    const events = logs.map(decodeGmLog)
+      .sort((a, b) => (a.block || 0) - (b.block || 0) || a.day - b.day);
+    renderBoard(aggregate(events));
+    renderRecent(events);
+    if (account) renderMyBadges();
+  } catch (e) {
+    $("leaderboard").innerHTML = "<li class='muted'>Leaderboard failed to load.</li>";
+    $("recent").innerHTML = "<li class='muted'>Recent GMs failed to load.</li>";
+  }
+}
+
+function myBestStreak() {
+  if (!account) return null;
+  const u = board.get(account.toLowerCase());
+  const shown = parseInt($("myStreak").textContent, 10);
+  return Math.max(u ? u.best : 0, isNaN(shown) ? 0 : shown);
+}
+function renderMyBadges() {
+  const best = myBestStreak();
+  renderBadgeGuide(best);
+  const el = $("myBadges"); el.innerHTML = "";
+  if (best == null) return;
+  const earned = BADGES.filter(b => best >= b.days);
+  const next = BADGES.find(b => best < b.days);
+  const p = document.createElement("p"); p.className = "muted";
+  p.textContent = earned.length
+    ? "Your badges: " + earned.map(b => b.icon + " " + b.name).join("  ") +
+      (next ? "  ·  next: " + next.icon + " " + next.name + " (" + (next.days - best) + " days to go" + ")" : "  ·  all badges collected!")
+    : "No badges yet — send your first GM to earn " + BADGES[0].icon + " " + BADGES[0].name + ".";
+  el.appendChild(p);
+}
+
+async function loadMyStats() {
+  if (!account) return;
+  try {
+    const out = (await call(SEL.statsOf + account.slice(2).padStart(64, "0"))).slice(2);
+    const streak = Number(BigInt("0x" + out.slice(64, 128)));
+    const count = Number(BigInt("0x" + out.slice(128, 192)));
+    const lastDay = Number(BigInt("0x" + out.slice(0, 64)));
+    $("myStreak").textContent = count && lastDay >= todayUtc() - 1 ? streak : 0;
+    $("myCount").textContent = count;
+  } catch (e) { /* keep dashes */ }
+  renderMyBadges();
+}
+
+function encodeGm(message) {
+  const bytes = new TextEncoder().encode(message);
+  const pad = (hex) => hex.padStart(64, "0");
+  let body = "";
+  for (const b of bytes) body += b.toString(16).padStart(2, "0");
+  body = body.padEnd(Math.ceil(body.length / 64) * 64, "0");
+  return SEL.gm + pad("20") + pad(bytes.length.toString(16)) + body;
+}
+
+const statusEl = $("status");
+const gmBtn = $("gmBtn");
+
+$("connectBtn").onclick = async () => {
+  if (!window.ethereum) { statusEl.textContent = "No wallet found. Install MetaMask or Rabby."; return; }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    account = accounts[0];
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain",
+        params: [{ chainId: "0x4c18" }] });
+    } catch (e) {
+      if (e.code === 4902) {
+        await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+          chainId: "0x4c18", chainName: "QMS Testnet",
+          nativeCurrency: { name: "QMS", symbol: "QMS", decimals: 18 },
+          rpcUrls: [RPC], blockExplorerUrls: [EXPLORER] }] });
+      }
+    }
+    statusEl.textContent = "Connected: " + account;
+    gmBtn.disabled = false;
+    $("drawerWalletState").textContent = short(account);
+    await loadMyStats();
+    loadWall();
+    const done = await call(SEL.hasGmedToday + account.slice(2).padStart(64, "0"));
+    if (toInt(done) === 1) { statusEl.textContent += " — already GM'd today, come back tomorrow."; gmBtn.disabled = true; }
+  } catch (e) { statusEl.textContent = "Failed to connect: " + e.message; }
+};
+
+gmBtn.onclick = async () => {
+  const message = $("msg").value.trim() || "gm";
+  gmBtn.disabled = true; statusEl.textContent = "Sending…";
+  try {
+    const hash = await window.ethereum.request({ method: "eth_sendTransaction",
+      params: [{ from: account, to: CONTRACT, data: encodeGm(message) }] });
+    statusEl.innerHTML = "GM sent: <a target='_blank' rel='noopener' href='" +
+      EXPLORER + "/tx/" + hash + "'>" + hash.slice(0, 14) + "…</a>";
+    setTimeout(() => { loadStats(); loadWall(); loadMyStats(); }, 4000);
+  } catch (e) { statusEl.textContent = "Failed: " + e.message; gmBtn.disabled = false; }
+};
+
+loadStats(); loadWall();
+
+// --- UI: drawer, tabs, search, favorite (display only) ---
+const drawer = $("drawer"), scrim = $("scrim");
+const setDrawer = (open) => { drawer.classList.toggle("open", open); scrim.classList.toggle("open", open); };
+$("burgerBtn").onclick = () => setDrawer(true);
+$("drawerClose").onclick = () => setDrawer(false);
+scrim.onclick = () => setDrawer(false);
+document.querySelectorAll("[data-nav]").forEach(a => a.onclick = () => {
+  document.querySelectorAll("[data-nav]").forEach(x => x.classList.remove("on"));
+  a.classList.add("on"); setDrawer(false);
+});
+$("drawerConnect").onclick = () => { setDrawer(false); $("connectBtn").click(); };
+$("refreshBtn").onclick = () => { loadStats(); loadWall(); if (account) loadMyStats(); };
+
+let fav = localStorage.getItem("qmswall-fav") === "1";
+let tab = "all";
+function applyFilter() {
+  const q = $("searchNet").value.trim().toLowerCase();
+  const card = $("netCard");
+  const show = card.dataset.name.includes(q) &&
+    (tab === "all" || tab === card.dataset.kind || (tab === "favorites" && fav));
+  card.hidden = !show; $("noNet").hidden = show;
+}
+function renderFav() { const b = $("favBtn"); b.textContent = fav ? "♥" : "♡"; b.classList.toggle("on", fav); }
+$("favBtn").onclick = () => { fav = !fav; localStorage.setItem("qmswall-fav", fav ? "1" : "0"); renderFav(); applyFilter(); };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); tab = b.dataset.tab; applyFilter();
+});
+$("searchNet").addEventListener("input", applyFilter);
+renderFav(); applyFilter();
+</script>
+</body>
+</html>
+
